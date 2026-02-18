@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+*.log
+
+# Environment variables
+.env
+.env.local
+
+# Test files
+*.mp3
+test_*.py
+
+# Build artifacts
+*.egg-info/
+dist/
+build/
+
+# Vercel
+.vercel/
+
+# Temporary files
+*.tmp
+*.bak

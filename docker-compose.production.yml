@@ -1,0 +1,74 @@
+services:
+  asterisk:
+    image: andrius/asterisk:18-current
+    container_name: ai-caller-asterisk
+    restart: always
+    ports:
+      - '5060:5060/udp'
+      - '5060:5060/tcp'
+      - '10000-10099:10000-10099/udp'
+    volumes:
+      - ./asterisk/sip.conf:/etc/asterisk/sip.conf:ro
+      - ./asterisk/extensions.conf:/etc/asterisk/extensions.conf:ro
+      - ./asterisk/modules.conf:/etc/asterisk/modules.conf:ro
+      - ./asterisk/manager.conf:/etc/asterisk/manager.conf:ro
+      - asterisk-sounds:/var/lib/asterisk/sounds
+      - asterisk-spool:/var/spool/asterisk/outgoing
+      - asterisk-agi:/var/lib/asterisk/agi-bin
+      - asterisk-logs:/var/log/asterisk
+    environment:
+      - TZ=Europe/Moscow
+    command: asterisk -f -vvv -g -c
+    networks:
+      - ai-caller-network
+    healthcheck:
+      test: ['CMD-SHELL', 'asterisk -rx "core show version" || exit 1']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-caller-api
+    restart: always
+    ports:
+      - '5000:5000'
+      - '4573:4573'
+      - '4574:4574'
+    volumes:
+      - asterisk-sounds:/var/lib/asterisk/sounds
+      - asterisk-spool:/var/spool/asterisk/outgoing
+      - asterisk-agi:/var/lib/asterisk/agi-bin
+    environment:
+      - DEEPGRAM_API_KEY=${DEEPGRAM_API_KEY}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - GROQ_BASE_URL=${GROQ_BASE_URL:-https://api.groq.com/openai/v1}
+      - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY}
+      - VERCEL_PROXY_URL=${VERCEL_PROXY_URL}
+      - TZ=Europe/Moscow
+      - ASTERISK_HOST=ai-caller-asterisk
+      - AMI_USER=ai-caller
+      - AMI_SECRET=ai-caller-secret-2026
+    depends_on:
+      asterisk:
+        condition: service_healthy
+    networks:
+      - ai-caller-network
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+networks:
+  ai-caller-network:
+    driver: bridge
+
+volumes:
+  asterisk-sounds:
+  asterisk-spool:
+  asterisk-agi:
+  asterisk-logs:
